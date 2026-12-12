@@ -166,7 +166,7 @@ function commitPlayer(create){
  let raw=$('#nickname').value.trim(),name=cleanName(raw),id=name.toLowerCase(),old=db.player.toLowerCase()
  if(!raw||raw.replace(/ +/g,' ')!==name){$('#warning').textContent='Введи имя из букв, цифр, пробелов, точек или дефисов.';return}
  if((create||id!==old)&&(id===old||db.others.some(p=>p.player.toLowerCase()===id)||Object.hasOwn(db.best,id))){$('#warning').textContent='Это имя занято. Выбери другое.';return}
- if(create){db.others.push(snapshot());db={...fresh(),player:name,league:db.league,others:db.others,top:db.top,best:db.best,tutorialDone:true,sound:db.sound}}
+ if(create){db.others.push(snapshot());db={...fresh(),player:name,league:db.league,others:db.others,top:db.top,best:db.best,tutorialDone:false,sound:db.sound}}
  else{
  if(id!==old&&Object.hasOwn(db.best,old)){db.best[id]=db.best[old];delete db.best[old]}
  db.top.forEach(a=>{if(a.name.toLowerCase()===old){a.name=name;a.avatar=chosenFace}})
@@ -329,7 +329,7 @@ function cell(i){let ok=db.cards.includes(i);return '<div class="'+(ok?'':'missi
 function album(i){panel('<h2>Коллекция</h2><div class="tabs">'+[0,1,2,3].map(j=>btn('✿◇⚙❄'[j]+' '+count(j)+'/9','album('+j+')',i==j?'ice':'')).join('')+'</div>'+names[i+1]+'<div class="grid">'+Array.from({length:9},(_,j)=>cell(i*9+j)).join('')+'</div>'+(openW(i+1)?btn('Мир открыт · Лететь','start(0,'+(i+1)+')','gold'):'<p>Тусклые карточки ещё предстоит найти. Собери набор, чтобы открыть мир «'+names[i+1]+'»'+(i==3?'. Ищи карточки в подарках.':'')+'</p>')+back())}
 function resize(){D=Math.min(devicePixelRatio,2);cv.width=innerWidth*D;cv.height=innerHeight*D;W=clamp(innerWidth/innerHeight*600,355,1250);S=Math.min(innerWidth/W,innerHeight/600);let nx=Math.min(145,W*.225);if(!training&&['play','ready','paused'].includes(mode))dist+=X-nx;X=nx;Y=(innerHeight-600*S)/2}
 onresize=resize;
-function start(a,b,e=false){if(a&&chapters[a]&&!db.read.includes(a)){chapter(a);return}training=false;clearCoach();l=a;w=b;eventRun=e;resetRun();dist=t=v=shield=bounce=wing=joy=score=index=acc=0;y=300;life=3;pot=[0,0,0];gates=[];items=[];fluff=[];notes=[];found=[];opened=[];space=l?330-Math.min(l,10)*4:310;finish=l?365+((l<=6?[9,11,13,15,17,20][l-1]:14+l%5+Math.floor(l/20))-1)*space+210:Infinity;mode='ready';menu.hidden=sound.hidden=true;hud.hidden=tip.hidden=false;tip.innerHTML='Нажми, чтобы начать<br><small>'+(w==4?'Лови подарки и избегай снеговиков':l==1?'Лови червячков и сияющие карточки':l==2?'Зелья срабатывают сразу':l>=4?'Следи за движением скал':'Выбирай свой путь')+'</small>';spawn();ui();beep(450,620)}
+function start(a,b,e=false){if(a===1&&!db.tutorialDone&&!db.completed){tutorial(true);return}if(a&&chapters[a]&&!db.read.includes(a)){chapter(a);return}training=false;clearCoach();l=a;w=b;eventRun=e;resetRun();dist=t=v=shield=bounce=wing=joy=score=index=acc=0;y=300;life=3;pot=[0,0,0];gates=[];items=[];fluff=[];notes=[];found=[];opened=[];space=l?330-Math.min(l,10)*4:310;finish=l?365+((l<=6?[9,11,13,15,17,20][l-1]:14+l%5+Math.floor(l/20))-1)*space+210:Infinity;mode='ready';menu.hidden=sound.hidden=true;hud.hidden=tip.hidden=false;tip.innerHTML='Нажми, чтобы начать<br><small>'+(w==4?'Лови подарки и избегай снеговиков':l==1?'Лови червячков и сияющие карточки':l==2?'Зелья срабатывают сразу':l>=4?'Следи за движением скал':'Выбирай свой путь')+'</small>';spawn();ui();beep(450,620)}
 function flap(){
 if(training&&mode=='ready'){
  if(stepNo==14)return
@@ -337,7 +337,7 @@ if(training&&mode=='ready'){
 }if(mode=='ready'){if(run.help!=null){db.seen.push(run.help);run.help=null;save()}mode='play';tip.hidden=true}if(mode!='play')return;v=-238;wing=1;beep(300,460,.065)}
 cv.onpointerdown=e=>{if(e.isPrimary&&e.button===0){e.preventDefault();flap()}}
 function toggleMusic(el){db.music=db.music===false;el.textContent=db.music?'Выключить музыку':'Включить музыку';save()}
-function pause(){save();if(!['ready','play'].includes(mode))return;old=mode;clearCoach();panel('<h2>Пауза</h2><b>★ '+score+'</b>'+btn('Продолжить','resume()','gold')+btn(db.music===false?'Включить музыку':'Выключить музыку','toggleMusic(this)')+(training?btn('Начать обучение заново','tutorial()')+btn('Завершить обучение','leaveTraining()'):btn('Начать заново','start(l,w,eventRun)')+back()),'paused')}
+function pause(){save();if(!['ready','play'].includes(mode))return;old=mode;clearCoach();panel('<h2>Пауза</h2><b>★ '+score+'</b>'+btn('Продолжить','resume()','gold')+btn(db.music===false?'Включить музыку':'Выключить музыку','toggleMusic(this)')+(training?btn('Начать обучение заново','tutorial(lessonFromLevel)')+btn('Завершить обучение','leaveTraining()'):btn('Начать заново','start(l,w,eventRun)')+back()),'paused')}
 function resume(){mode=old;menu.hidden=sound.hidden=true;hud.hidden=false;tip.hidden=mode!='ready';last=performance.now();acc=0;if(training){tip.hidden=true;skip.hidden=false;if(old=='ready'){if(stepNo==14)advanceLesson();else showStep()}}}
 $('#stop').onclick=pause;onblur=()=>{if(!(training&&mode=="ready"))pause()};document.onvisibilitychange=()=>{if(document.hidden&&!(training&&mode=="ready"))pause()};onkeydown=e=>{if(e.repeat)return;if(e.code=='Escape')mode=='paused'?resume():pause();if(['Space','ArrowUp'].includes(e.code)&&['play','ready'].includes(mode)){e.preventDefault();flap()}}
 function finishRun(win){if(mode==='result')return;mode='result';let bonus=rankRun();won=win;let record=!l&&score>db.records[w];if(record)db.records[w]=score;if(win){if(l>db.completed){let payout=l%20?10:50;db.coins+=payout;bonus='<p><b>+'+payout+' монет · Первая победа</b></p>'}bonus+=giveStars();if(l===100)bonus+=ending();db.completed=Math.max(l,db.completed);db.level=Math.min(100,db.completed+1);if(l==100&&!db.owned.includes(3)){db.owned.push(3);bonus+='<div class="prizePic" style="margin:auto">'+portrait(3)+'</div><b>Новый облик · Лунный принц</b>'+btn('Надеть облик','wear(3)','gold')}tune(523,659,784,1047)}save();panel('<div class="'+(win?'victory':'sad')+'">'+showLook(db)+'</div><h2>'+(win?l==100?'Все уровни пройдены!':'Финиш!':'Полёт окончен')+'</h2><b>★ '+score+'</b><p>'+(record?'Новый рекорд!':l?(levels[l-1]||'Уровень '+l):'Рекорд · '+db.records[w])+'</p>'+bonus+(readyCount(daily())?btn('✓ Забрать награды · '+readyCount(daily()),'inbox()','ice'):'')+(found.length?'Новые карточки<div class="grid">'+found.map(cell).join('')+'</div>':'<p>Новых карточек пока нет</p>')+opened.map(i=>'<p>✦ Открыт мир «'+names[i]+'»</p>').join('')+(win&&l<100?btn('Следующий уровень','brief(l+1)','gold'):'')+(l?btn('Карта уровней','choose()')+btn('Гардероб · '+db.coins,'closet()'):eventRun?'':btn('Топ-10 полётов','ranking()'))+btn('Ещё раз','start(l,w,eventRun)')+back(),'result')
@@ -477,9 +477,10 @@ const lessons=[
  ['Пауза','Нажми подсвеченную кнопку или Esc. Затем выбери «Продолжить», чтобы закончить обучение.','Поставь игру на паузу']
 ]
 function clearCoach(){coach.hidden=skip.hidden=true;for(let id of ['#info','#stop','#fx'])$(id).classList.remove('focusLesson')}
-function leaveTraining(){clearCoach();training=false;db.tutorialDone=true;save();home()}
+function leaveTraining(){clearCoach();training=false;db.tutorialDone=true;save();if(lessonFromLevel)start(1,0);else home()}
 skip.onclick=leaveTraining
-function tutorial(){start(0,0);training=true;lessonCard=db.lessonCard??cardId();stepNo=tries=0;showStep()}
+let lessonFromLevel=false
+function tutorial(fromLevel=false){lessonFromLevel=fromLevel;start(0,0);training=true;lessonCard=db.lessonCard??cardId();stepNo=tries=0;showStep()}
 function showStep(){
  clearCoach();mode='ready';acc=elapsed=0;landed=false;tip.hidden=true;coach.hidden=skip.hidden=false
  let i=stepNo,[title,body,action]=lessons[i]
@@ -509,7 +510,7 @@ function advanceLesson(){
  stepNo++;tries=0
  if(stepNo<lessons.length){showStep();return}
  clearCoach();training=false;db.tutorialDone=true;save();tune(523,659,784,1047)
- panel('<h2>К полёту готова!</h2><p>Теперь попробуй первый уровень. Полоска вверху покажет, сколько осталось до финиша.</p>'+(found.length?'<div class="grid"><div hidden></div>'+cell(found[0])+'</div><p>Карточка уже в твоей коллекции.</p>':'')+opened.map(i=>'<p>Открыт мир «'+names[i]+'»</p>').join('')+btn('Начать игру','choose()','gold')+back())
+ panel('<h2>К полёту готова!</h2><p>Теперь попробуй первый уровень. Полоска вверху покажет, сколько осталось до финиша.</p>'+(found.length?'<div class="grid"><div hidden></div>'+cell(found[0])+'</div><p>Карточка уже в твоей коллекции.</p>':'')+opened.map(i=>'<p>Открыт мир «'+names[i]+'»</p>').join('')+(lessonFromLevel?btn('Перейти к уровню 1','start(1,0)','gold'):btn('Начать игру','choose()','gold'))+back())
 }
 function flyLesson(dt,wd){
  let i=stepNo;elapsed+=dt
@@ -888,5 +889,5 @@ function worm(k,col){
  })
 }
 
-upgrade();resize();if(db.tutorialDone)home();else tutorial();requestAnimationFrame(loop)
+upgrade();resize();home();requestAnimationFrame(loop)
 </script></html>
